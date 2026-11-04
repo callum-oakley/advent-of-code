@@ -24,12 +24,12 @@ fn part_(stretch_rounds: usize, input: &str) -> usize {
         write!(buffer, "{input}{i}").unwrap();
         hasher.update(buffer.get_ref());
         buffer.rewind().unwrap();
-        write!(hash, "{:x}", hasher.finalize_reset()).unwrap();
+        hex::encode_to_slice(hasher.finalize_reset(), hash.get_mut()).unwrap();
 
         for _ in 0..stretch_rounds {
             hasher.update(hash.get_ref());
             hash.rewind().unwrap();
-            write!(hash, "{:x}", hasher.finalize_reset()).unwrap();
+            hex::encode_to_slice(hasher.finalize_reset(), hash.get_mut()).unwrap();
         }
 
         states.push(State::None);

@@ -63,13 +63,13 @@ pub fn part2(input: &str) -> u64 {
 
             // For all i b{i} >= 0.
             for button in &buttons {
-                optimize.assert(&button.ge(0));
+                optimize.assert(button.ge(0));
             }
 
             // For each joltage the sum of presses for connected buttons equals that joltage.
             for (i, &joltage) in machine.joltages.iter().enumerate() {
                 optimize.assert(
-                    &machine
+                    machine
                         .buttons
                         .iter()
                         .enumerate()
