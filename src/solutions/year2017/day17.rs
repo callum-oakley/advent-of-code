@@ -17,12 +17,10 @@ pub fn part1(input: &str) -> u32 {
 pub fn part2(input: &str) -> u32 {
     let step: usize = input.parse().unwrap();
 
-    let mut buf_len = 1;
     let mut buf_1 = 0;
     let mut i = 0;
-    for j in 1..=50_000_000 {
+    for (buf_len, j) in (1..).zip(1..=50_000_000) {
         i = (i + step) % buf_len;
-        buf_len += 1;
         i += 1;
         if i == 1 {
             buf_1 = j;

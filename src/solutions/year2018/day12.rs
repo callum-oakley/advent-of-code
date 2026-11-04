@@ -33,12 +33,10 @@ fn step(rules: &HashSet<&[u8]>, state: &str) -> String {
 
 fn score(generation: i32, state: &str) -> i32 {
     let mut res = 0;
-    let mut i = -4 - generation * 2;
-    for c in state.chars() {
+    for (i, c) in (-4 - generation * 2..).zip(state.chars()) {
         if c == '#' {
             res += i;
         }
-        i += 1;
     }
     res
 }
