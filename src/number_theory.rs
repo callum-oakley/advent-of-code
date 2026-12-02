@@ -29,5 +29,10 @@ pub fn chinese_remainder<N: PrimInt + Euclid>(mut system: Vec<Congruence<N>>) ->
 
 /// Wraps `n` to the range `low..high`
 pub fn wrap<N: PrimInt + Euclid>(n: N, low: N, high: N) -> N {
-    (n - low).rem_euclid(&(high - low)) + low
+    let range = high - low;
+    let a = n.rem_euclid(&range);
+    let b = low.rem_euclid(&range);
+    // (a - b) mod range, without underflow
+    let offset = if a >= b { a - b } else { range - (b - a) };
+    low + offset
 }
