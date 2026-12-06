@@ -257,6 +257,50 @@ impl<T> Grid<T> {
     pub fn len(&self) -> usize {
         self.data.len()
     }
+
+    fn flip(&self) -> Self
+    where
+        T: Clone,
+    {
+        let mut res = self.clone();
+        for y in 0..self.size.y {
+            for x in 0..self.size.x {
+                res[[x, y]] = self[[self.size.x - 1 - x, y]].clone();
+            }
+        }
+        res
+    }
+
+    fn rotate(&self) -> Self
+    where
+        T: Clone,
+    {
+        let mut res = self.clone();
+        for y in 0..self.size.y {
+            for x in 0..self.size.x {
+                res[[x, y]] = self[[y, self.size.x - 1 - x]].clone();
+            }
+        }
+        res
+    }
+
+    pub fn orientations(mut self) -> Vec<Self>
+    where
+        T: Clone,
+    {
+        let mut res = Vec::new();
+        for _ in 0..2 {
+            for _ in 0..3 {
+                let next = self.rotate();
+                res.push(self);
+                self = next;
+            }
+            let next = self.flip();
+            res.push(self);
+            self = next;
+        }
+        res
+    }
 }
 
 impl<T, V> Index<V> for Grid<T>

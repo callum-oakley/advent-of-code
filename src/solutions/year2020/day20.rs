@@ -5,41 +5,6 @@ use crate::{
     uniq::Uniq,
 };
 
-fn flip<T: Clone>(grid: &Grid<T>) -> Grid<T> {
-    let mut res = grid.clone();
-    for y in 0..grid.size.y {
-        for x in 0..grid.size.x {
-            res[[x, y]] = grid[[grid.size.x - 1 - x, y]].clone();
-        }
-    }
-    res
-}
-
-fn rotate<T: Clone>(grid: &Grid<T>) -> Grid<T> {
-    let mut res = grid.clone();
-    for y in 0..grid.size.y {
-        for x in 0..grid.size.x {
-            res[[x, y]] = grid[[y, grid.size.x - 1 - x]].clone();
-        }
-    }
-    res
-}
-
-fn orientations<T: Clone>(mut grid: Grid<T>) -> Vec<Grid<T>> {
-    let mut res = Vec::new();
-    for _ in 0..2 {
-        for _ in 0..3 {
-            let next = rotate(&grid);
-            res.push(grid);
-            grid = next;
-        }
-        let next = flip(&grid);
-        res.push(grid);
-        grid = next;
-    }
-    res
-}
-
 #[derive(Clone)]
 struct Tile {
     id: u64,
@@ -88,7 +53,8 @@ fn assemble(tiles: Vec<Tile>) -> HashMap<Vector, Tile> {
     let mut free: Vec<Vec<Tile>> = tiles
         .into_iter()
         .map(|tile| {
-            orientations(tile.image)
+            tile.image
+                .orientations()
                 .into_iter()
                 .map(|image| Tile { id: tile.id, image })
                 .collect()
@@ -185,7 +151,8 @@ pub fn part2(input: &str) -> usize {
 
     let hash_count = image.values().filter(|&&c| c == '#').count();
 
-    let sea_monster_count = orientations(image)
+    let sea_monster_count = image
+        .orientations()
         .into_iter()
         .map(|image| image.keys().filter(|&u| is_sea_monster(&image, u)).count())
         .max()
