@@ -28,7 +28,8 @@ fn assemble(wires: &HashMap<usize, Vec<usize>>) -> Grid<usize> {
 
     let mut fixed = HashSet::from([corner]);
 
-    // Now the position of every other light can be fixed. Start by filling the top edge...
+    // Now the position of every other light can be fixed. Start by filling the top edge using the
+    // fact that an edge light must be connected to fewer than 4 wires.
     for x in 1..grid.size.x {
         let pos = Vector::new(x, 0);
         let id = *wires[&grid[pos + W].unwrap()]
@@ -39,34 +40,14 @@ fn assemble(wires: &HashMap<usize, Vec<usize>>) -> Grid<usize> {
         fixed.insert(id);
     }
 
-    // ...then the left side...
+    // Then we can uniquely fix each row in turn.
     for y in 1..grid.size.y {
-        let pos = Vector::new(0, y);
-        let id = *wires[&grid[pos + N].unwrap()]
-            .iter()
-            .find(|&&id| !fixed.contains(&id) && wires[&id].len() < 4)
-            .unwrap();
-        grid[pos] = Some(id);
-        fixed.insert(id);
-    }
-
-    // ...and finally the interior.
-    for y in 1..grid.size.y {
-        for x in 1..grid.size.x {
+        for x in 0..grid.size.x {
             let pos = Vector::new(x, y);
-            let wires_w: HashSet<usize> = wires[&grid[pos + W].unwrap()]
+            let id = *wires[&grid[pos + N].unwrap()]
                 .iter()
-                .copied()
-                .filter(|&id| !fixed.contains(&id))
-                .collect();
-            let wires_n: HashSet<usize> = wires[&grid[pos + N].unwrap()]
-                .iter()
-                .copied()
-                .filter(|&id| !fixed.contains(&id))
-                .collect();
-            let ids: Vec<usize> = wires_w.intersection(&wires_n).copied().collect();
-            assert_eq!(ids.len(), 1);
-            let id = ids[0];
+                .find(|&&id| !fixed.contains(&id))
+                .unwrap();
             grid[pos] = Some(id);
             fixed.insert(id);
         }
