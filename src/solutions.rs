@@ -304,6 +304,7 @@ pub mod year2026 {
     pub mod day06;
     pub mod day07;
     pub mod day08;
+    pub mod day09;
 }
 
 use std::collections::BTreeMap;
@@ -2751,6 +2752,15 @@ pub fn build() -> BTreeMap<u16, BTreeMap<u8, Solution>> {
             part1: Some(|input| year2026::day08::part1(input).to_string()),
             part2: Some(|input| year2026::day08::part2(input).to_string()),
             tests: Some(year2026::day08::tests),
+        },
+    );
+
+    solutions.entry(2026).or_default().insert(
+        9,
+        Solution {
+            part1: Some(|input| year2026::day09::part1(input).to_string()),
+            part2: Some(|input| year2026::day09::part2(input).to_string()),
+            tests: Some(year2026::day09::tests),
         },
     );
 

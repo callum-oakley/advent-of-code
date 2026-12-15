@@ -68,15 +68,24 @@ pub fn char_to_turn(c: char) -> Turn {
     }
 }
 
-pub fn bool_grid_to_string(g: &Grid<bool>) -> String {
+pub fn grid_to_string<T, F: Fn(&T) -> char>(g: &Grid<T>, f: F) -> String {
     let mut res = String::new();
     for y in 0..g.size.y {
         for x in 0..g.size.x {
-            res.push(if g[vector![x, y]] { '#' } else { '.' });
+            res.push(f(&g[vector![x, y]]));
         }
         res.push('\n');
     }
     res
+}
+
+pub fn bool_grid_to_string(g: &Grid<bool>) -> String {
+    grid_to_string(g, |&c| if c { '#' } else { '.' })
+}
+
+#[expect(dead_code)]
+pub fn char_grid_to_string(g: &Grid<char>) -> String {
+    grid_to_string(g, |&c| c)
 }
 
 pub fn str_to_vector_hash_set(s: &str) -> HashSet<Vector> {
