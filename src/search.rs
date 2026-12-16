@@ -91,6 +91,9 @@ where
 }
 
 /// Prunes the search space whenever we encounter a state we've already seen.
+///
+/// NOTE only valid for use with `a_star` if the heuristic is consistent, otherwise we may encounter
+/// a state again later with a lower cost, and wrongly discard it.
 pub fn id_filter<S: Clone + Eq + Hash>() -> impl FnMut(&S) -> bool {
     hash_filter(Clone::clone)
 }
