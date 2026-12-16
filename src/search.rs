@@ -84,15 +84,7 @@ where
     K: Eq + Hash,
 {
     let mut visited = HashSet::new();
-    move |state| {
-        let key = hash_key(state);
-        if visited.contains(&key) {
-            false
-        } else {
-            visited.insert(key);
-            true
-        }
-    }
+    move |state| visited.insert(hash_key(state))
 }
 
 /// Prunes the search space whenever we encounter a state we've already seen.
