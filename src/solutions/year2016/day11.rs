@@ -97,6 +97,10 @@ impl State {
 
 // The best we can hope for is to move two items up and one down each step. Annoyingly, the
 // heuristic alone gives the correct answer for both parts (but fails on the example).
+//
+// NOTE I think this heuristic is admissible but not consistent, so technically the use of
+// `hash_filter` below is incorrect (we may encounter a state again later with a lower cost, and
+// wrongly discard it). However, we get lucky and get the correct solution.
 fn heuristic(state: &State) -> u8 {
     let mut res = 0;
     let mut count = 0;
