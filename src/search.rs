@@ -168,6 +168,8 @@ where
     O::Output: Ord,
 {
     dijkstra(start, adjacent, filter, move |state| {
+        // TODO we could break ties here by comparing (cost + heuristic, heuristic) which supposedly
+        // can give better results. Worth a try if we ever need to speed up `a_star`.
         cost(state) + heuristic(state)
     })
 }
