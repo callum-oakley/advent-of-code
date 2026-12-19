@@ -35,130 +35,119 @@ fn parse(input: &str) -> HashMap<char, Room> {
         .collect()
 }
 
-fn mundane_edge(size: Vector, v: Vector) -> Option<Vector> {
-    if v.y == 0 {
-        Some(N)
-    } else if v.x == 0 {
-        Some(W)
-    } else if v.x == size.x - 1 {
-        Some(E)
-    } else if v.y == size.y - 1 {
-        Some(S)
-    } else {
-        None
-    }
+fn prepend(head: Vector, tail: &[Vector]) -> Position {
+    std::iter::once(head).chain(tail.iter().copied()).collect()
 }
 
-fn recursive_edge(size: Vector, p: &[Vector]) -> Option<Vector> {
-    if let Some(edge) = mundane_edge(size, p[0])
-        && p[1..].iter().all(|&v| mundane_edge(size, v) == Some(edge))
+fn on_edge(size: Vector, v: Vector, edge: Vector) -> bool {
+    (edge == N && v.y == 0)
+        || (edge == S && v.y == size.y - 1)
+        || (edge == W && v.x == 0)
+        || (edge == E && v.x == size.x - 1)
+}
+
+fn door_edge(size: Vector, p: &[Vector]) -> Option<Vector> {
+    [N, E, S, W]
+        .into_iter()
+        .find(|&e| p.iter().all(|&v| on_edge(size, v, e)))
+}
+
+fn mundane_dists(room: &Room) -> DistMap {
+    let mut d: DistMap = HashMap::new();
+    for start in room
+        .mundane
+        .keys()
+        .filter(|&v| !room.mundane[v] && door_edge(room.mundane.size, &[v]).is_some())
     {
-        Some(edge)
-    } else {
-        None
+        for (v, steps) in crate::search::breadth_first(
+            (start, 0),
+            |&(v, steps), push| {
+                for a in v.adjacent4() {
+                    if room.mundane.get(a) == Some(&false) {
+                        push((a, steps + 1));
+                    }
+                }
+            },
+            crate::search::hash_filter(|&(v, _): &(Vector, usize)| v),
+        ) {
+            if v != start && door_edge(room.mundane.size, &[v]).is_some() {
+                d.entry(vec![start]).or_default().push((vec![v], steps));
+            }
+        }
     }
+    d
+}
+
+fn recursive_dists(room: &Room, below: &HashMap<char, DistMap>) -> DistMap {
+    let size = room.recursive.size;
+    let mut d: DistMap = HashMap::new();
+    for upper_start in room.recursive.keys() {
+        for lower_start in below[&room.recursive[upper_start]].keys() {
+            let edge = door_edge(size, lower_start).unwrap();
+            if !on_edge(size, upper_start, edge) {
+                continue;
+            }
+            let start = prepend(upper_start, lower_start);
+            for (p, steps) in crate::search::dijkstra(
+                (start.clone(), 0),
+                |&(ref p, steps), push| {
+                    // We can either travel through a room...
+                    if let Some(dests) = below[&room.recursive[p[0]]].get(&p[1..]) {
+                        for &(ref q, s) in dests {
+                            push((prepend(p[0], q), steps + s));
+                        }
+                    }
+
+                    // ...or attempt to step in to an adjacent room
+                    let edge = door_edge(size, &p[1..]).unwrap();
+                    let upper = p[0] + edge;
+                    if 0 <= upper.x && upper.x < size.x && 0 <= upper.y && upper.y < size.y {
+                        let mut q = Vec::from([p[0] + edge]);
+                        q.extend(p[1..].iter().map(|&(mut v)| {
+                            if [N, S].contains(&edge) {
+                                v.y = size.y - 1 - v.y;
+                            } else {
+                                v.x = size.x - 1 - v.x;
+                            }
+                            v
+                        }));
+                        push((q, steps + 1));
+                    }
+                },
+                crate::search::hash_filter(|(p, _): &(Position, usize)| p.clone()),
+                |&(_, steps)| steps,
+            ) {
+                if p != start && door_edge(size, &p).is_some() {
+                    d.entry(start.clone()).or_default().push((p, steps));
+                }
+            }
+        }
+    }
+    d
 }
 
 pub fn part1(input: &str) -> usize {
     let rooms = parse(input);
     let size = rooms[&'T'].mundane.size;
 
-    // (id, depth) -> position -> (position, steps)
-    let mut dists: HashMap<(char, usize), DistMap> = HashMap::new();
+    let mut dists: HashMap<char, DistMap> = rooms
+        .iter()
+        .map(|(&id, room)| (id, mundane_dists(room)))
+        .collect();
 
-    for (&id, room) in &rooms {
-        let mut d: DistMap = HashMap::new();
-        for start in room
-            .mundane
-            .keys()
-            .filter(|&v| !room.mundane[v] && mundane_edge(size, v).is_some())
-        {
-            for (v, steps) in crate::search::breadth_first(
-                (start, 0),
-                |&(v, steps), push| {
-                    for a in v.adjacent4() {
-                        if room.mundane.get(a) == Some(&false) {
-                            push((a, steps + 1));
-                        }
-                    }
-                },
-                crate::search::hash_filter(|&(v, _): &(Vector, usize)| v),
-            ) {
-                if v != start && mundane_edge(size, v).is_some() {
-                    d.entry(vec![start]).or_default().push((vec![v], steps));
-                }
-            }
-        }
-        dists.insert((id, 0), d);
+    for _ in 0..=8 {
+        dists = rooms
+            .iter()
+            .map(|(&id, room)| (id, recursive_dists(room, &dists)))
+            .collect();
     }
 
-    for depth in 1..=9 {
-        for (&id, room) in &rooms {
-            let mut d: DistMap = HashMap::new();
-            for upper_start in room.recursive.keys() {
-                if let Some(edge) = mundane_edge(size, upper_start) {
-                    for lower_start in dists[&(room.recursive[upper_start], depth - 1)]
-                        .keys()
-                        .filter(|&p| recursive_edge(size, p).unwrap() == edge)
-                    {
-                        let mut start = Vec::from([upper_start]);
-                        start.extend_from_slice(lower_start);
-                        for (p, steps) in crate::search::dijkstra(
-                            (start.clone(), 0),
-                            |&(ref p, steps), push| {
-                                // We can either travel through a room...
-                                if let Some(dests) =
-                                    dists[&(room.recursive[p[0]], depth - 1)].get(&p[1..])
-                                {
-                                    for &(ref q, s) in dests {
-                                        let mut r = Vec::from([p[0]]);
-                                        r.extend_from_slice(q);
-                                        push((r, steps + s));
-                                    }
-                                }
-
-                                // ...or attempt to step in to an adjacent room
-                                let edge = recursive_edge(size, &p[1..]).unwrap();
-                                let upper = p[0] + edge;
-                                if 0 <= upper.x
-                                    && upper.x < size.x
-                                    && 0 <= upper.y
-                                    && upper.y < size.y
-                                {
-                                    let mut q = Vec::from([p[0] + edge]);
-                                    q.extend(p[1..].iter().map(|&(mut v)| {
-                                        if [N, S].contains(&edge) {
-                                            v.y = size.y - 1 - v.y;
-                                        } else {
-                                            v.x = size.x - 1 - v.x;
-                                        }
-                                        v
-                                    }));
-                                    push((q, steps + 1));
-                                }
-                            },
-                            crate::search::hash_filter(|(p, _): &(Position, usize)| p.clone()),
-                            |&(_, steps)| steps,
-                        ) {
-                            if p != start && recursive_edge(size, &p).is_some() {
-                                d.entry(start.clone()).or_default().push((p, steps));
-                            }
-                        }
-                    }
-                }
-            }
-            dists.insert((id, depth), d);
-        }
-    }
-
-    dists
-        .remove(&('T', 9))
-        .unwrap()
-        .into_iter()
-        .filter(|(start, _)| recursive_edge(size, start).unwrap() == W)
+    dists[&'T']
+        .iter()
+        .filter(|(start, _)| door_edge(size, start) == Some(W))
         .flat_map(|(_, d)| d)
-        .filter(|(end, _)| recursive_edge(size, end).unwrap() == E)
-        .map(|(_, dist)| dist)
+        .filter(|(end, _)| door_edge(size, end) == Some(E))
+        .map(|&(_, dist)| dist)
         .min()
         .unwrap()
 }
